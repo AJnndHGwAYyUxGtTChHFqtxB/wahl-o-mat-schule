@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<title>Wahl-O-Mat</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<style>
+:root{
+  --black:#0a0a0a;
+  --white:#ffffff;
+  --gray:#9ca3af;
+  --agree:#22c55e;
+  --neutral:#facc15;
+  --disagree:#ef4444;
+  --accent:#ffffff;
+}
+*{box-sizing:border-box}
+body{
+  margin:0;
+  font-family:"Inter",system-ui,sans-serif;
+  background:#000;
+  color:var(--white);
+}
+.header{
+  max-width:1100px;
+  margin:0 auto;
+  padding:60px 20px 30px 20px;
+}
+.header h1{font-size:64px;margin:0}
+.header p{font-size:24px;margin-top:10px;color:#e5e7eb}
+.container{
+  max-width:1100px;
+  margin:0 auto 60px auto;
+  padding:20px;
+}
+.progress{font-size:18px;margin-bottom:25px;color:#e5e7eb}
+.frage{
+  border:2px solid var(--white);
+  padding:40px;
+  border-radius:6px;
+  position:relative;
+  display:none;
+}
+.frage.active{display:block}
+.frage h3{font-size:28px;line-height:1.4;margin-bottom:40px}
+.antworten{display:flex;gap:20px}
+.answer{
+  flex:1;
+  padding:18px 0;
+  text-align:center;
+  text-transform:uppercase;
+  font-weight:700;
+  border:2px solid var(--white);
+  cursor:pointer;
+  transition:.2s;
+}
+.answer:hover{background:#111}
+.answer.active[data-value="1"]{background:var(--agree);color:#000}
+.answer.active[data-value="0"]{background:var(--neutral);color:#000}
+.answer.active[data-value="-1"]{background:var(--disagree);color:#000}
+.weight{
+  margin-top:35px;
+  display:flex;
+  gap:12px;
+}
+.weight div{
+  border:2px solid var(--white);
+  padding:10px 18px;
+  cursor:pointer;
+  font-weight:600;
+}
+.weight div.active{background:var(--white);color:#000}
+.nav{display:flex;justify-content:space-between;margin-top:30px}
+button{
+  background:none;
+  border:none;
+  color:var(--white);
+  font-size:18px;
+  cursor:pointer;
+}
+.ergebnis h2{text-align:center;font-size:42px;margin-bottom:40px}
+.filter{margin-bottom:30px}
+.filter label{margin-right:15px;cursor:pointer}
+.partei{border-bottom:1px solid #333;padding:20px 0}
+.partei-header{display:flex;justify-content:space-between;font-size:20px;font-weight:700}
+.balken-bg{height:8px;background:#333;margin-top:10px}
+.balken{height:100%;width:0;background:var(--white);transition:width 1.2s}
+.vergleich{margin-top:20px}
+.row{display:grid;grid-template-columns:1fr 150px 150px;gap:15px;align-items:center;padding:10px 0;border-bottom:1px solid #222}
+.badge{padding:6px 10px;border-radius:4px;text-align:center;font-weight:700}
+.badge.user{background:#2563eb}
+.badge.party.agree{background:var(--agree);color:#000}
+.badge.party.neutral{background:var(--neutral);color:#000}
+.badge.party.disagree{background:var(--disagree);color:#000}
+#vergleichBtn{
+  margin:50px auto 30px auto;
+  display:block;
+  padding:16px 40px;
+  font-size:20px;
+  font-weight:700;
+  border:3px solid #fff;
+  background:transparent;
+  color:white;
+  border-radius:8px;
+  cursor:pointer;
+  transition:.25s;
+}
+
+#vergleichBtn:hover{
+  background:white;
+  color:black;
+  transform:scale(1.05);
+}
+
+#vergleich{
+  margin-top:40px;
+  padding:30px;
+  border:2px solid #333;
+  border-radius:8px;
+  animation:fadeIn .5s ease;
+}
+
+@keyframes fadeIn{
+  from{opacity:0; transform:translateY(20px)}
+  to{opacity:1; transform:translateY(0)}
+}
+
+.percent{
+  font-size:20px;
+  font-weight:700;
+}
+</style>
+</head>
+<body>
+<div class="container">
+<h1>Wahl-O-Mat</h1>
+<div class="progress" id="progress"></div>
+<div id="fragen" class="swipe"></div>
+<div class="nav">
+<button class="secondary" onclick="prev()">Zurück</button>
+<button onclick="next()">Weiter</button>
+</div>
+<div id="ergebnis" class="ergebnis"></div>
+</div>
+<script>
+const fragen=[
+"Der Staat soll mehr Geld für Bildung ausgeben.","Auf Autobahnen soll ein generelles Tempolimit gelten.","Der Mindestlohn soll weiter erhöht werden.","Atomkraft soll wieder zur Stromerzeugung genutzt werden.","Der Staat soll mehr sozialen Wohnungsbau fördern.","Deutschland soll mehr für den Klimaschutz tun.","Steuern für hohe Einkommen sollen steigen.","Das Wahlalter soll auf 16 Jahre gesenkt werden.","Geflüchtete sollen schneller arbeiten dürfen.","Die Bundeswehr soll stärker finanziert werden.","Öffentliche Verkehrsmittel sollen kostenlos sein.","Deutschland soll aus der EU austreten.","Der Ausbau erneuerbarer Energien soll Vorrang haben.","Videoüberwachung im öffentlichen Raum soll ausgeweitet werden.","Unternehmen sollen stärker reguliert werden.","Die Schuldenbremse soll gelockert werden.","Asylbewerber sollen an den Grenzen zurückgewiesen werden.","Cannabis soll legal verkauft werden dürfen.","Der Staat soll mehr Geld für die Pflege ausgeben.","Homeoffice soll gesetzlich stärker gefördert werden.","Soziale Netzwerke sollen stärker kontrolliert werden.","Die Rente soll stärker staatlich abgesichert werden.","Studium soll generell kostenlos sein.","Der Staat soll weniger in die Wirtschaft eingreifen."
+];
+
+const parteien={
+"FZD - Freie Zukunftsinitiative Deutschland":[1,-1,0,-1,0,1,0,1,1,1,-1,-1,1,0,-1,0,0,1,0,1,0,-1,1,1],
+"PDV - Partei der Vernunft":[1,1,1,-1,1,0,1,-1,1,0,1,-1,0,0,1,-1,-1,1,1,1,1,1,0,-1],
+"MLF - Mittel für Leistung & Freiheit":[1,-1,0,1,0,1,0,0,0,1,-1,-1,1,0,-1,0,0,0,-1,0,-1,1,0,1],
+"SPF - Soziale Partei für Familien":[1,0,1,0,0,0,1,1,1,1,1,-1,0,-1,0,0,0,0,1,0,0,0,1,0],
+"PGF - Partei für Gemeinschaft und Freiheit":[1,0,0,-1,0,1,0,-1,1,0,1,-1,0,0,1,0,-1,-1,0,1,0,0,1,0],
+"ZdV - Zukunft durch Verantwortung":[1,-1,1,0,0,1,1,1,1,0,1,-1,1,-1,0,0,-1,1,1,0,-1,1,1,0],
+"SGP - Soziale Gleichheits Partei":[1,0,1,-1,0,0,1,1,1,0,1,-1,0,0,1,0,-1,1,1,0,1,1,0,0],
+"USW - Union für Stabilität und Werte":[1,-1,1,1,1,0,-1,0,1,1,0,-1,-1,1,-1,-1,1,1,1,1,-1,1,0,1],
+"LIA - Liberale Allianz":[1,0,1,-1,1,1,0,0,1,1,1,-1,0,-1,0,0,-1,0,1,0,1,1,1,0]
+};
+
+let index=0;
+let answers=new Array(fragen.length).fill(null);
+let weights=new Array(fragen.length).fill(1);
+
+const fDiv=document.getElementById("fragen");
+
+fragen.forEach((f,i)=>{
+ const d=document.createElement("div");
+ d.className="frage";
+ d.innerHTML=`
+ <h3>${f}</h3>
+ <div class="antworten">
+  <div class="answer" data-value="1">Stimme zu</div>
+  <div class="answer" data-value="0">Neutral</div>
+  <div class="answer" data-value="-1">Lehne ab</div>
+ </div>
+ <div class="weight">
+  <div data-w="0.5">weniger wichtig</div>
+  <div data-w="1" class="active">normal</div>
+  <div data-w="2">sehr wichtig</div>
+ </div>`;
+ d.querySelectorAll('.answer').forEach(a=>a.onclick=()=>{
+   d.querySelectorAll('.answer').forEach(x=>x.classList.remove('active'));
+   a.classList.add('active');
+   answers[i]=+a.dataset.value;
+ });
+ d.querySelectorAll('.weight div').forEach(w=>w.onclick=()=>{
+   d.querySelectorAll('.weight div').forEach(x=>x.classList.remove('active'));
+   w.classList.add('active');
+   weights[i]=+w.dataset.w;
+ });
+ fDiv.appendChild(d);
+});
+
+function show(){
+ document.querySelectorAll('.frage').forEach((f,i)=>f.classList.toggle('active',i===index));
+ document.getElementById('progress').innerText=`These ${index+1} von ${fragen.length}`;
+}
+
+function next(){
+ if(index<fragen.length-1){index++;show();}
+ else auswerten();
+}
+function prev(){ if(index>0){index--;show();} }
+
+function cls(v){return v===1?'agree':v===0?'neutral':'disagree';}
+function txt(v){return v===1?'Stimmt zu':v===-1?'Lehnt ab':'Neutral';}
+
+function auswerten(){
+ const offen=[];
+answers.forEach((a,i)=>{ if(a===null) offen.push(i+1); });
+
+if(offen.length){
+ alert("Bitte beantworte auch These " + offen.join(", "));
+ return;
+}
+
+
+ let res=[];
+ for(const p in parteien){
+  let pts=0,max=0;
+  parteien[p].forEach((pa,i)=>{
+   max+=weights[i];
+   if(pa===answers[i]) pts+=weights[i];
+  });
+  res.push({
+   name:p,
+   percent:Math.round((pts/max)*100),
+   ans:parteien[p]
+  });
+ }
+
+ res.sort((a,b)=>b.percent-a.percent);
+
+ const out=document.getElementById("ergebnis");
+ out.innerHTML=`
+ <h2>Dein Ergebnis</h2>
+ <div id="ranking"></div>
+ <button id="vergleichBtn">Parteienvergleich</button>
+ <div id="vergleich" style="display:none"></div>
+ `;
+
+ const ranking=document.getElementById("ranking");
+ res.forEach(r=>{
+ranking.innerHTML+=`
+<div class="partei">
+ <div class="partei-header">
+  <span>${r.name}</span>
+  <span class="percent" data-p="${r.percent}">0%</span>
+ </div>
+ <div class="balken-bg">
+  <div class="balken"></div>
+ </div>
+</div>`;
+
+ });
+document.querySelectorAll(".partei").forEach((el,i)=>{
+ const bar=el.querySelector(".balken");
+ const txt=el.querySelector(".percent");
+ const target=res[i].percent;
+
+ let p=0;
+ const int=setInterval(()=>{
+  p++;
+  txt.textContent=p+"%";
+  bar.style.width=p+"%";
+  if(p>=target) clearInterval(int);
+ },15);
+});
+
+ document.getElementById("vergleichBtn").onclick=()=>{
+  document.getElementById("vergleich").style.display="block";
+  document.getElementById("vergleich").innerHTML=`
+   <select id="select">
+    ${res.map(r=>`<option>${r.name}</option>`).join("")}
+   </select>
+   <div id="rows"></div>
+  `;
+  showVergleich(res[0].name,res);
+  document.getElementById("select").onchange=e=>showVergleich(e.target.value,res);
+ };
+}
+
+function showVergleich(name,res){
+ const p=res.find(x=>x.name===name);
+ document.getElementById("rows").innerHTML=
+ fragen.map((f,i)=>`
+  <div class="row">
+   <div>${f}</div>
+   <div class="badge user">${txt(answers[i])}</div>
+   <div class="badge party ${cls(p.ans[i])}">${txt(p.ans[i])}</div>
+  </div>
+ `).join("");
+}
+
+show();
+</script>
+</body>
+</html>
